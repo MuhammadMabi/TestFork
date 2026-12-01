@@ -32,16 +32,14 @@ Dokumen ini dibuat otomatis berdasarkan histori commit repository **TestingQA-Ke
 | 28 November 2026 | 0 | ❌ |
 | 29 November 2026 | 0 | ❌ |
 | 30 November 2026 | 0 | ❌ |
-| 1 Desember 2026 | 6 | ✅ |
+| 1 Desember 2026 | 8 | ✅ |
 
 ## Summary
 
-- **Periode:** 7 November 2026 - 1 Desember 2026
-- **Total Hari:** 25
-- **Hari dengan Commit:** 4
-- **Hari tanpa Commit:** 21
-- **Commit Activity Rate:** 16.00%
-- **Total Commit:** 19
+- **Periode Pengembangan:** 7 November 2026 - 1 Desember 2026
+- **Total Commit:** 21
+- **Hari dengan Aktivitas Commit:** 4
+- **Data Source:** Git repository history
 
 ## Commit Details
 
@@ -77,6 +75,8 @@ Dokumen ini dibuat otomatis berdasarkan histori commit repository **TestingQA-Ke
 
 | Commit | Updated By | Message |
 |---|---|---|
+| [`8985522`](https://github.com/MuhammadMabi/TestFork/commit/89855224882836303f9335f06bcbd9a671b60b3d) | [@MuhammadMabi](https://github.com/MuhammadMabi) | Merge branch 'main' of https://github.com/MuhammadMabi/TestFork |
+| [`d1a81eb`](https://github.com/MuhammadMabi/TestFork/commit/d1a81eb8e5d249b56ba29fe7cc7feae84ac8711f) | [@MuhammadMabi](https://github.com/MuhammadMabi) | feat: enhance commit calendar summary with detailed metrics |
 | [`a9f3def`](https://github.com/MuhammadMabi/TestFork/commit/a9f3def2b255fee9c51cac361c0688bcd2625ae3) | [@MuhammadMabi](https://github.com/MuhammadMabi) | feat: add .gitkeep files for 01-test and 02-test directories |
 | [`723769a`](https://github.com/MuhammadMabi/TestFork/commit/723769ab25282e7cd0f786709e85bc7ec559ffb4) | [@MuhammadMabi](https://github.com/MuhammadMabi) | Merge branch 'main' of https://github.com/MuhammadMabi/TestFork |
 | [`aa3d47e`](https://github.com/MuhammadMabi/TestFork/commit/aa3d47e75ab1cf4d9982f5c41e09dafcd026fdba) | [@MuhammadMabi](https://github.com/MuhammadMabi) | feat: enhance commit calendar generation with GitHub API integration |
