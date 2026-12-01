@@ -1,7 +1,12 @@
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from typing import Optional
+import json
+import os
 import subprocess
+import urllib.error
+import urllib.request
 
 
 PROJECT_START = date(2026, 11, 7)
@@ -38,7 +43,7 @@ def run_git_log() -> str:
         "log",
         "--all",
         "--date=short",
-        "--pretty=format:%ad|%h|%an|%s",
+        "--pretty=format:%ad|%H|%h|%an|%s",
     ]
 
     result = subprocess.run(
@@ -51,6 +56,152 @@ def run_git_log() -> str:
     return result.stdout
 
 
+def get_github_repository() -> Optional[str]:
+    """
+    Return owner/repository.
+
+    In GitHub Actions this value comes from GITHUB_REPOSITORY.
+    When running locally, try to derive it from origin URL.
+    """
+
+    repository = os.getenv(
+        "GITHUB_REPOSITORY"
+    )
+
+    if repository:
+        return repository
+
+    try:
+        result = subprocess.run(
+            [
+                "git",
+                "remote",
+                "get-url",
+                "origin",
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+
+        remote_url = result.stdout.strip()
+
+    except subprocess.CalledProcessError:
+        return None
+
+    if remote_url.endswith(".git"):
+        remote_url = remote_url[:-4]
+
+    if remote_url.startswith(
+        "git@github.com:"
+    ):
+        return remote_url.split(
+            "git@github.com:",
+            1,
+        )[1]
+
+    if "github.com/" in remote_url:
+        return remote_url.split(
+            "github.com/",
+            1,
+        )[1]
+
+    return None
+
+
+def get_github_username(
+    full_hash: str,
+    fallback_author: str,
+    repository: Optional[str],
+    token: Optional[str],
+) -> dict:
+    """
+    Resolve commit author to a GitHub account.
+
+    If the commit is not associated with a GitHub account,
+    return the local Git author as fallback.
+    """
+
+    fallback = {
+        "display": fallback_author,
+        "username": None,
+        "profile_url": None,
+    }
+
+    if not repository:
+        return fallback
+
+    api_url = (
+        "https://api.github.com/repos/"
+        f"{repository}/commits/{full_hash}"
+    )
+
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "TestingQA-Commit-Calendar",
+    }
+
+    if token:
+        headers["Authorization"] = (
+            f"Bearer {token}"
+        )
+
+    request = urllib.request.Request(
+        api_url,
+        headers=headers,
+    )
+
+    try:
+        with urllib.request.urlopen(
+            request,
+            timeout=15,
+        ) as response:
+            payload = json.loads(
+                response.read().decode(
+                    "utf-8"
+                )
+            )
+
+    except (
+        urllib.error.HTTPError,
+        urllib.error.URLError,
+        TimeoutError,
+        json.JSONDecodeError,
+    ) as error:
+        print(
+            "Warning: unable to resolve "
+            f"{full_hash[:7]} through GitHub API: "
+            f"{error}"
+        )
+
+        return fallback
+
+    github_author = payload.get(
+        "author"
+    )
+
+    if not github_author:
+        return fallback
+
+    username = github_author.get(
+        "login"
+    )
+
+    profile_url = github_author.get(
+        "html_url"
+    )
+
+    if not username:
+        return fallback
+
+    return {
+        "display": username,
+        "username": username,
+        "profile_url": profile_url,
+    }
+
+
 def get_commits() -> dict:
     """Group commits by commit date."""
 
@@ -58,34 +209,61 @@ def get_commits() -> dict:
 
     git_log = run_git_log()
 
+    repository = (
+        get_github_repository()
+    )
+
+    token = os.getenv(
+        "GITHUB_TOKEN"
+    )
+
+    print(
+        f"Repository: {repository or 'unknown'}"
+    )
+
     for line in git_log.splitlines():
         if not line.strip():
             continue
 
-        parts = line.split("|", 3)
+        parts = line.split(
+            "|",
+            4,
+        )
 
-        if len(parts) != 4:
+        if len(parts) != 5:
             continue
 
         (
             commit_date,
-            commit_hash,
-            author,
+            full_hash,
+            short_hash,
+            local_author,
             message,
         ) = parts
 
         commit_date = commit_date.strip()
-        commit_hash = commit_hash.strip()
-        author = author.strip()
+        full_hash = full_hash.strip()
+        short_hash = short_hash.strip()
+        local_author = local_author.strip()
         message = message.strip()
 
         if message in EXCLUDED_MESSAGES:
             continue
 
+        author = get_github_username(
+            full_hash=full_hash,
+            fallback_author=local_author,
+            repository=repository,
+            token=token,
+        )
+
         commits[commit_date].append(
             {
-                "hash": commit_hash,
-                "author": author,
+                "full_hash": full_hash,
+                "short_hash": short_hash,
+                "author": author["display"],
+                "github_username": author["username"],
+                "profile_url": author["profile_url"],
                 "message": message,
             }
         )
@@ -98,7 +276,11 @@ def format_date(value: date) -> str:
 
     month = MONTHS_ID[value.month]
 
-    return f"{value.day} {month} {value.year}"
+    return (
+        f"{value.day} "
+        f"{month} "
+        f"{value.year}"
+    )
 
 
 def get_end_date(commits: dict) -> date:
@@ -118,7 +300,9 @@ def get_end_date(commits: dict) -> date:
                 "%Y-%m-%d",
             ).date()
 
-            commit_dates.append(parsed)
+            commit_dates.append(
+                parsed
+            )
 
         except ValueError:
             continue
@@ -126,7 +310,9 @@ def get_end_date(commits: dict) -> date:
     if not commit_dates:
         return today
 
-    latest_commit = max(commit_dates)
+    latest_commit = max(
+        commit_dates
+    )
 
     return max(
         today,
@@ -134,25 +320,80 @@ def get_end_date(commits: dict) -> date:
     )
 
 
-def escape_markdown_table(value: str) -> str:
-    """
-    Escape characters that could break
-    Markdown table formatting.
-    """
+def escape_markdown_table(
+    value: str,
+) -> str:
+    """Escape Markdown table characters."""
 
-    return value.replace(
-        "|",
-        "\\|",
-    ).replace(
-        "\n",
-        " ",
+    return (
+        value
+        .replace("|", "\\|")
+        .replace("\n", " ")
     )
 
 
-def generate_calendar(commits: dict) -> str:
+def format_author(commit: dict) -> str:
+    """
+    Return linked GitHub username when available.
+    Otherwise return local Git author.
+    """
+
+    author = escape_markdown_table(
+        commit["author"]
+    )
+
+    profile_url = commit.get(
+        "profile_url"
+    )
+
+    if profile_url:
+        return (
+            f"[@{author}]({profile_url})"
+        )
+
+    return author
+
+
+def format_commit_link(
+    commit: dict,
+    repository: Optional[str],
+) -> str:
+    """Return commit SHA as a GitHub link."""
+
+    short_hash = commit[
+        "short_hash"
+    ]
+
+    full_hash = commit[
+        "full_hash"
+    ]
+
+    if repository:
+        commit_url = (
+            "https://github.com/"
+            f"{repository}/commit/{full_hash}"
+        )
+
+        return (
+            f"[`{short_hash}`]"
+            f"({commit_url})"
+        )
+
+    return f"`{short_hash}`"
+
+
+def generate_calendar(
+    commits: dict,
+) -> str:
     """Generate Markdown commit calendar."""
 
-    end_date = get_end_date(commits)
+    end_date = get_end_date(
+        commits
+    )
+
+    repository = (
+        get_github_repository()
+    )
 
     lines = [
         "# Repository Commit Calendar",
@@ -299,23 +540,22 @@ def generate_calendar(commits: dict) -> str:
         )
 
         for commit in daily_commits:
-            commit_hash = commit["hash"]
-
-            author = (
-                escape_markdown_table(
-                    commit["author"]
-                )
+            commit_link = format_commit_link(
+                commit,
+                repository,
             )
 
-            message = (
-                escape_markdown_table(
-                    commit["message"]
-                )
+            author = format_author(
+                commit
+            )
+
+            message = escape_markdown_table(
+                commit["message"]
             )
 
             lines.append(
                 (
-                    f"| `{commit_hash}` "
+                    f"| {commit_link} "
                     f"| {author} "
                     f"| {message} |"
                 )

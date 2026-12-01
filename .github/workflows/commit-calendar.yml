@@ -30,6 +30,9 @@ jobs:
           python-version: "3.12"
 
       - name: Generate commit calendar
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           python .github/scripts/generate-commit-calendar.py
 
@@ -58,7 +61,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           git add commit-activity/commit-calendar.md
-
           git commit -m "chore: update commit calendar"
-
           git push
