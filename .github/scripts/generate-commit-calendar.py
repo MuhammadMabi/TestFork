@@ -472,26 +472,21 @@ def generate_calendar(
             "## Summary",
             "",
             (
-                f"- **Periode:** "
+                f"- **Periode Pengembangan:** "
                 f"{format_date(PROJECT_START)} - "
                 f"{format_date(end_date)}"
-            ),
-            f"- **Total Hari:** {total_days}",
-            (
-                f"- **Hari dengan Commit:** "
-                f"{active_days}"
-            ),
-            (
-                f"- **Hari tanpa Commit:** "
-                f"{inactive_days}"
-            ),
-            (
-                f"- **Commit Activity Rate:** "
-                f"{activity_rate:.2f}%"
             ),
             (
                 f"- **Total Commit:** "
                 f"{total_commits}"
+            ),
+            (
+                f"- **Hari dengan Aktivitas Commit:** "
+                f"{active_days}"
+            ),
+            (
+                "- **Data Source:** "
+                "Git repository history"
             ),
             "",
             "## Commit Details",
