@@ -32,16 +32,16 @@ Dokumen ini dibuat otomatis berdasarkan histori commit repository **TestingQA-Ke
 | 28 November 2026 | 0 | ❌ |
 | 29 November 2026 | 0 | ❌ |
 | 30 November 2026 | 0 | ❌ |
-| 1 Desember 2026 | 0 | ❌ |
+| 1 Desember 2026 | 1 | ✅ |
 
 ## Summary
 
 - **Periode:** 7 November 2026 - 1 Desember 2026
 - **Total Hari:** 25
-- **Hari dengan Commit:** 3
-- **Hari tanpa Commit:** 22
-- **Commit Activity Rate:** 12.00%
-- **Total Commit:** 13
+- **Hari dengan Commit:** 4
+- **Hari tanpa Commit:** 21
+- **Commit Activity Rate:** 16.00%
+- **Total Commit:** 14
 
 ## Commit Details
 
@@ -72,6 +72,12 @@ Dokumen ini dibuat otomatis berdasarkan histori commit repository **TestingQA-Ke
 | `be79d35` | Muhammad Mabi | Update NIM for Anggota 1 in README.md |
 | `3fb499a` | mbiplx | Merge pull request #2 from MuhammadMabi/main |
 | `2fa1458` | Muhammad Mabi | Update NIM for Anggota 1 in README.md |
+
+### 1 Desember 2026
+
+| Commit | Updated By | Message |
+|---|---|---|
+| `6380074` | Mabi | Add GitHub Actions workflow and script to generate commit calendar |
 
 ---
 
